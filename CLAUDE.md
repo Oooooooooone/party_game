@@ -41,6 +41,7 @@
 - rooms/{roomId}/players/{uid}: nickname, score, online
 - rooms/{roomId}/answers/{문제번호_uid}: uid, index, choice 또는 text, answeredAt
 - questions/{questionId}: type, text, choices, answer, category
+- serverTime/{uid}: now (서버시간 보정용. 앱 시작 때 serverTimestamp 쓰고 다시 읽어서 serverOffsetMs 계산)
 
 ## 설계 포인트
 - 타이머는 기기 시계 말고 서버시간(serverTimestamp) 기준
@@ -59,6 +60,6 @@
 ## 주의할 점 (시연 대비)
 - 퀴즈 문제는 2주차에 스크립트로 10~20개 미리 넣어두기
 - 방장 이탈 처리는 안 만들 수도 있으니, 시연 때 방장은 노트북 웹으로 하기
-- 타이머는 Realtime Database의 serverTimeOffset으로 보정하고, serverTimestamp가 null일 땐 계산 건너뛰기
+- 타이머는 serverTime/{uid} 문서로 구한 serverOffsetMs로 보정하고, serverTimestamp가 null일 땐 계산 건너뛰기 (users 문서에 쓰면 닉네임 읽기와 겹쳐서 따로 둠)
 - Firestore 테스트 모드는 30일 뒤 막힘. 시연 전에 보안 규칙 꼭 바꾸기
 - 시연 2~3일 전에 배포 주소로 폰 2대 + 노트북 1대로 리허설
