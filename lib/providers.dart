@@ -20,3 +20,16 @@ final nicknameProvider = FutureProvider<String?>((ref) async {
     return null;
   }
 });
+
+final roomProvider = StreamProvider.family<Map<String, dynamic>?, String>((ref, roomId) {
+  return FirebaseFirestore.instance.collection('rooms').doc(roomId).snapshots().map((doc) => doc.data());
+});
+
+final playersProvider = StreamProvider.family<List<Map<String, dynamic>>, String>((ref, roomId) {
+  return FirebaseFirestore.instance
+      .collection('rooms')
+      .doc(roomId)
+      .collection('players')
+      .snapshots()
+      .map((snap) => snap.docs.map((doc) => {...doc.data(), 'uid': doc.id}).toList());
+});

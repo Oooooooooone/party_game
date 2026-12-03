@@ -56,3 +56,8 @@ Future<String?> joinRoom(String code) async {
   await addMe(roomId);
   return roomId;
 }
+
+Future<void> setReady(String roomId, bool ready) async {
+  final uid = FirebaseAuth.instance.currentUser!.uid;
+  await db.collection('rooms').doc(roomId).collection('players').doc(uid).update({'ready': ready});
+}
