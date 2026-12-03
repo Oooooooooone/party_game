@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'providers.dart';
+import 'theme.dart';
 
 class NicknamePage extends ConsumerStatefulWidget {
   const NicknamePage({super.key});
@@ -55,30 +56,40 @@ class _NicknamePageState extends ConsumerState<NicknamePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('닉네임 입력')),
       body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
           child: Form(
             key: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                const Text('🙋', style: TextStyle(fontSize: 64)),
+                const SizedBox(height: 8),
+                neonTitle('닉네임을 정해요', 32),
+                const SizedBox(height: 8),
+                const Text('게임에서 친구들에게 보이는 이름이에요', style: TextStyle(color: Colors.white70)),
+                const SizedBox(height: 32),
                 TextFormField(
                   controller: controller,
                   maxLength: 10,
-                  decoration: const InputDecoration(labelText: '닉네임', border: OutlineInputBorder()),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  decoration: const InputDecoration(hintText: '닉네임 (2~10자)'),
                   validator: check,
                   onFieldSubmitted: (_) => save(),
                 ),
                 const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: saving ? null : save,
-                  child: Text(saving ? '저장 중...' : '저장'),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: saving ? null : save,
+                    child: Text(saving ? '저장 중...' : '저장하고 시작'),
+                  ),
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 16),
-                  Text(error!, style: const TextStyle(color: Colors.red)),
+                  Text(error!, style: const TextStyle(color: neonRed)),
                 ],
               ],
             ),

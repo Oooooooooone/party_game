@@ -10,6 +10,7 @@ import 'jamo.dart';
 import 'providers.dart';
 import 'rooms.dart';
 import 'server_time.dart';
+import 'theme.dart';
 
 class GamePage extends ConsumerStatefulWidget {
   final String roomId;
@@ -186,6 +187,8 @@ class _GamePageState extends ConsumerState<GamePage> {
       correct = isCorrect(question, {'choice': myChoices[index], 'text': myTexts[index]});
     }
 
+    final timerColor = left <= 3 ? neonRed : neonCyan;
+
     return Scaffold(
       appBar: AppBar(
         title: Text('문제 ${index + 1} / $total'),
@@ -194,68 +197,146 @@ class _GamePageState extends ConsumerState<GamePage> {
       ),
       body: question == null
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!reveal && noTimer) ...[
-                    Text('제출 $answeredCount / ${players.length}명', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18)),
-                    if (isHost)
-                      TextButton(onPressed: () => skip(room), child: const Text('넘기기 (정답 공개)')),
-                  ] else if (!reveal) ...[
-                    LinearProgressIndicator(value: left / seconds, minHeight: 8),
-                    const SizedBox(height: 8),
-                    Text('${left.ceil()}초', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20)),
-                  ] else
-                    Text(
-                      correct ? '정답! 🎉' : '아쉬워요 😢',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                    ),
-                  const SizedBox(height: 24),
-                  if (question['type'] == 'jamo')
-                    jamoView(question, index, reveal)
-                  else
-                    choiceView(question, index, reveal, left),
-                  if (!reveal && answered(index))
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text('제출 완료! 다른 사람을 기다리는 중...', textAlign: TextAlign.center),
-                    ),
-                  if (reveal) ...[
-                    const SizedBox(height: 16),
-                    scoreList(players),
-                  ],
-                ],
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!reveal && noTimer) ...[
+                        Text('✍️ 제출 $answeredCount / ${players.length}명',
+                            textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, color: Colors.white70)),
+                        if (isHost)
+                          TextButton(onPressed: () => skip(room), child: const Text('넘기기 (정답 공개)')),
+                      ] else if (!reveal) ...[
+                        Text('${left.ceil()}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 48,
+                              fontWeight: FontWeight.w900,
+                              color: timerColor,
+                              shadows: [Shadow(color: timerColor, blurRadius: 16)],
+                            )),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: left / seconds,
+                            minHeight: 10,
+                            color: timerColor,
+                            backgroundColor: cardColor2,
+                          ),
+                        ),
+                      ] else
+                        Text(
+                          correct ? '정답! 🎉' : '아쉬워요 😢',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w900,
+                            color: correct ? neonGreen : neonRed,
+                            shadows: [Shadow(color: correct ? neonGreen : neonRed, blurRadius: 16)],
+                          ),
+                        ),
+                      const SizedBox(height: 24),
+                      if (question['type'] == 'jamo')
+                        jamoView(question, index, reveal)
+                      else
+                        choiceView(question, index, reveal, left),
+                      if (!reveal && answered(index))
+                        const Padding(
+                          padding: EdgeInsets.only(top: 12),
+                          child: Text('제출 완료! 다른 사람을 기다리는 중...',
+                              textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+                        ),
+                      if (reveal) ...[
+                        const SizedBox(height: 24),
+                        scoreList(players),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
     );
   }
 
   Widget choiceView(Map<String, dynamic> question, int index, bool reveal, double left) {
+    final canTap = !(reveal || answered(index) || left <= 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(question['text'] ?? '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 24)),
-        const SizedBox(height: 32),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+          decoration: glowBox(neonCyan),
+          child: Text(question['text'] ?? '',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(height: 24),
         for (var i = 0; i < (question['choices'] as List).length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: SizedBox(
-              height: 56,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: choiceColor(i, myChoices[index], question['answer'], reveal),
-                  disabledBackgroundColor: choiceColor(i, myChoices[index], question['answer'], reveal),
-                  disabledForegroundColor: Colors.black87,
-                ),
-                onPressed: reveal || answered(index) || left <= 0 ? null : () => choose(index, i),
-                child: Text(question['choices'][i], style: const TextStyle(fontSize: 18)),
-              ),
-            ),
+            child: choiceButton(i, question['choices'][i], myChoices[index], question['answer'], reveal,
+                canTap ? () => choose(index, i) : null),
           ),
       ],
+    );
+  }
+
+  Widget choiceButton(int i, String text, int? mine, int answer, bool reveal, VoidCallback? onTap) {
+    var color = choiceColors[i % 4];
+    var fill = cardColor;
+    var dim = false;
+    if (reveal) {
+      if (i == answer) {
+        color = neonGreen;
+        fill = neonGreen.withValues(alpha: 0.25);
+      } else if (i == mine) {
+        color = neonRed;
+        fill = neonRed.withValues(alpha: 0.25);
+      } else {
+        dim = true;
+      }
+    } else if (mine != null) {
+      if (i == mine) {
+        fill = color.withValues(alpha: 0.3);
+      } else {
+        dim = true;
+      }
+    }
+    final letter = ['A', 'B', 'C', 'D'][i % 4];
+    return Opacity(
+      opacity: dim ? 0.4 : 1,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: 60,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color, width: 2),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+                child: Text(letter, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 18)),
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+              if (reveal && i == answer) const Icon(Icons.check_circle, color: neonGreen),
+              if (reveal && i == mine && i != answer) const Icon(Icons.cancel, color: neonRed),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -266,37 +347,59 @@ class _GamePageState extends ConsumerState<GamePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: Chip(label: Text('카테고리: ${question['category']}'))),
-        const SizedBox(height: 16),
-        Text(
-          jamo.join(' '),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold, letterSpacing: 4),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            decoration: BoxDecoration(
+              color: neonPink.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: neonPink),
+            ),
+            child: Text('🏷️ ${question['category']}', style: const TextStyle(color: neonPink, fontWeight: FontWeight.bold)),
+          ),
         ),
-        const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        const SizedBox(height: 20),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            for (var i = 0; i < answer.length; i++)
+            for (var i = 0; i < jamo.length; i++)
               Container(
-                width: 56,
-                height: 56,
-                margin: const EdgeInsets.all(4),
+                width: 48,
+                height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade300,
+                  color: cardColor2,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: choiceColors[i % 4].withValues(alpha: 0.7)),
                 ),
-                child: Text(reveal ? answer[i] : '', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                child: Text(jamo[i], style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: choiceColors[i % 4])),
               ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            for (var i = 0; i < answer.length; i++)
+              Container(
+                width: 60,
+                height: 60,
+                margin: const EdgeInsets.all(5),
+                alignment: Alignment.center,
+                decoration: glowBox(neonYellow, radius: 14),
+                child: Text(reveal ? answer[i] : '',
+                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: neonYellow)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 28),
         if (reveal)
           Text(
             '내 답: ${myTexts[index] ?? '(안 냄)'}',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18),
+            style: const TextStyle(fontSize: 18, color: Colors.white70),
           )
         else ...[
           TextField(
@@ -305,85 +408,118 @@ class _GamePageState extends ConsumerState<GamePage> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => submitByEnter(index),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22),
-            decoration: const InputDecoration(hintText: '정답 입력', border: OutlineInputBorder()),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            decoration: const InputDecoration(hintText: '정답 입력'),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              onPressed: canType ? () => submitText(index) : null,
-              child: Text(answered(index) ? '제출함: ${myTexts[index]}' : '제출', style: const TextStyle(fontSize: 18)),
-            ),
+          FilledButton(
+            onPressed: canType ? () => submitText(index) : null,
+            child: Text(answered(index) ? '제출함: ${myTexts[index]}' : '제출'),
           ),
         ],
       ],
     );
   }
 
-  Color? choiceColor(int i, int? mine, int answer, bool reveal) {
-    if (reveal) {
-      if (i == answer) return Colors.green.shade300;
-      if (i == mine) return Colors.red.shade300;
-      return null;
-    }
-    if (i == mine) return Colors.deepPurple.shade100;
-    return null;
-  }
-
   Widget scoreList(List<Map<String, dynamic>> players) {
     final sorted = [...players]..sort((a, b) => (b['score'] ?? 0).compareTo(a['score'] ?? 0));
-    return Column(
-      children: [
-        for (final p in sorted)
-          Text('${p['nickname']}  ${p['score']}점${p['uid'] == myUid ? ' (나)' : ''}', style: const TextStyle(fontSize: 16)),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        children: [
+          const Text('현재 점수', style: TextStyle(color: Colors.white70)),
+          const SizedBox(height: 8),
+          for (var i = 0; i < sorted.length; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  SizedBox(width: 28, child: Text('${i + 1}', style: const TextStyle(color: Colors.white54))),
+                  Expanded(
+                    child: Text('${sorted[i]['nickname']}${sorted[i]['uid'] == myUid ? ' (나)' : ''}',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, color: sorted[i]['uid'] == myUid ? neonCyan : Colors.white)),
+                  ),
+                  Text('${sorted[i]['score']}점', style: const TextStyle(color: neonYellow, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
   Widget resultView(List<Map<String, dynamic>> players, bool isHost) {
     final sorted = [...players]..sort((a, b) => (b['score'] ?? 0).compareTo(a['score'] ?? 0));
+    const medals = ['🥇', '🥈', '🥉'];
+    const medalColors = [neonYellow, neonCyan, neonPink];
     return Scaffold(
-      appBar: AppBar(title: const Text('결과'), automaticallyImplyLeading: false),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const Text('🏆 최종 순위', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 24),
-            Expanded(
-              child: ListView(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
                 children: [
-                  for (var i = 0; i < sorted.length; i++)
-                    Card(
-                      child: ListTile(
-                        leading: Text('${i + 1}등', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        title: Text('${sorted[i]['nickname']}${sorted[i]['uid'] == myUid ? ' (나)' : ''}'),
-                        trailing: Text('${sorted[i]['score']}점', style: const TextStyle(fontSize: 18)),
-                      ),
+                  const Text('🏆', style: TextStyle(fontSize: 64)),
+                  neonTitle('최종 순위', 36),
+                  const SizedBox(height: 24),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        for (var i = 0; i < sorted.length; i++)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            decoration: i < 3
+                                ? glowBox(medalColors[i], radius: 16)
+                                : BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(16)),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 44,
+                                  child: Text(i < 3 ? medals[i] : '${i + 1}',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(fontSize: i < 3 ? 28 : 20, fontWeight: FontWeight.bold)),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text('${sorted[i]['nickname']}${sorted[i]['uid'] == myUid ? ' (나)' : ''}',
+                                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                ),
+                                Text('${sorted[i]['score']}점',
+                                    style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w900,
+                                        color: i < 3 ? medalColors[i] : Colors.white)),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () async {
+                        if (isHost) await backToRoom(widget.roomId);
+                        if (!mounted) return;
+                        context.go('/room/${widget.roomId}');
+                      },
+                      child: const Text('대기실로 돌아가기'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(onPressed: () => context.go('/home'), child: const Text('방 나가기')),
+                  ),
                 ],
               ),
             ),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: () async {
-                  if (isHost) await backToRoom(widget.roomId);
-                  if (!mounted) return;
-                  context.go('/room/${widget.roomId}');
-                },
-                child: const Text('대기실로 돌아가기'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton(onPressed: () => context.go('/home'), child: const Text('방 나가기')),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'firebase_options.dart';
 import 'router.dart';
+import 'theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +20,8 @@ class MyApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: '와글와글',
-      theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
+      debugShowCheckedModeBanner: false,
+      theme: gameTheme(),
       routerConfig: router,
     );
   }

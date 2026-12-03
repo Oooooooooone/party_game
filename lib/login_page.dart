@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'theme.dart';
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -30,22 +32,28 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('와글와글')),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('와글와글', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 32),
-              ElevatedButton(
-                onPressed: loading ? null : login,
-                child: Text(loading ? '로그인 중...' : '시작하기'),
+              const Text('🎮', style: TextStyle(fontSize: 72)),
+              const SizedBox(height: 8),
+              neonTitle('와글와글', 56),
+              const SizedBox(height: 8),
+              const Text('친구들과 실시간 파티 퀴즈', style: TextStyle(fontSize: 18, color: Colors.white70)),
+              const SizedBox(height: 48),
+              SizedBox(
+                width: 260,
+                child: FilledButton(
+                  onPressed: loading ? null : login,
+                  child: Text(loading ? '접속 중...' : '시작하기'),
+                ),
               ),
               if (error != null) ...[
                 const SizedBox(height: 16),
-                Text(error!, style: const TextStyle(color: Colors.red)),
+                Text(error!, style: const TextStyle(color: neonRed)),
               ],
             ],
           ),

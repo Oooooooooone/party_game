@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'providers.dart';
 import 'rooms.dart';
+import 'theme.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -42,7 +43,9 @@ class _HomePageState extends ConsumerState<HomePage> {
           keyboardType: TextInputType.number,
           maxLength: 6,
           autofocus: true,
-          decoration: const InputDecoration(hintText: '6자리 숫자'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, letterSpacing: 8),
+          decoration: const InputDecoration(hintText: '000000', counterText: ''),
           onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
@@ -72,31 +75,63 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (mounted) setState(() => loading = false);
   }
 
+  Widget menuCard(String emoji, String title, String sub, Color color, VoidCallback? onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: glowBox(color, radius: 24),
+        child: Row(
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 40)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+                  const SizedBox(height: 4),
+                  Text(sub, style: const TextStyle(color: Colors.white70)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final nickname = ref.watch(nicknameProvider).value ?? '';
     return Scaffold(
-      appBar: AppBar(title: const Text('와글와글')),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('안녕하세요, $nickname님', style: const TextStyle(fontSize: 24)),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: 200,
-              child: ElevatedButton(onPressed: loading ? null : create, child: const Text('방 만들기')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(child: neonTitle('와글와글', 44)),
+                  const SizedBox(height: 8),
+                  Text('👋 $nickname님, 한 판 할까요?', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, color: Colors.white70)),
+                  const SizedBox(height: 40),
+                  menuCard('🎉', '방 만들기', '방장이 되어 친구들을 불러요', neonPink, loading ? null : create),
+                  const SizedBox(height: 16),
+                  menuCard('🔑', '방 코드로 입장', '친구에게 받은 6자리 코드', neonCyan, loading ? null : join),
+                  if (loading) ...[
+                    const SizedBox(height: 24),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: 200,
-              child: OutlinedButton(onPressed: loading ? null : join, child: const Text('방 코드로 입장')),
-            ),
-            if (loading) ...[
-              const SizedBox(height: 24),
-              const CircularProgressIndicator(),
-            ],
-          ],
+          ),
         ),
       ),
     );
