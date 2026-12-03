@@ -9,8 +9,18 @@
 - 대기실 (참가자 목록, 준비)
 - 스피드 퀴즈 (서버시간 타이머, 점수, 결과 화면)
 - 웹 배포
+- 자모 퀴즈 (5주차에 앞당겨서 만듦)
 - 플랫폼: 폰 + 웹
 - 시간 남으면: 대기실 채팅 → 방장 이탈 처리 → 캐치마인드(간단 버전)
+
+## 자모 퀴즈 (5주차에 추가하기로 함)
+- 정답 단어(예: 사슴)를 자음·모음으로 쪼개서 섞어 보여주고 맞히기. 칸 개수 = 글자 수, 카테고리(동물, 과일 등) 힌트
+- 문제에 type 필드: 'choice'(4지선다) / 'jamo'(자모 퀴즈). 자모 문제는 answer에 단어 문자열만 저장, 쪼개기·섞기는 앱에서 계산
+- 답은 입력칸에 타이핑하고 "제출" 버튼 또는 엔터로 전송. 엔터는 0.1초 기다렸다가 전송 (웹 한글 조합 문제 때문)
+- 단어 퀴즈는 시간 제한 없음(phaseEndAt null). 모두 제출하면 정답 공개, 멈추면 방장이 "넘기기". 점수는 정답 100점 (속도 보너스 없음)
+- 채점할 때 띄어쓰기 무시. answers 문서에 choice 대신 text 저장
+- 스피드 퀴즈와 단어 퀴즈는 따로. 대기실에서 방장이 게임 종류(rooms.gameType: 'quiz'/'jamo')와 단어 퀴즈 카테고리(rooms.category: 동물/과일/역사 인물/전체)를 고름
+- 단어 문제 60개: 동물 20, 과일 20, 역사 인물 20 (seed_questions.dart)
 
 ## 주차별 계획
 - 1주차: 개발 환경 세팅, Firebase 연결, 익명 로그인, 닉네임 입력
@@ -27,10 +37,10 @@
 - Cloud Functions는 유료라서 안 씀. 점수 계산은 방장 기기에서 처리
 
 ## Firestore 구조 초안
-- rooms/{roomId}: code, hostId, gameType, status, phase, currentIndex, phaseEndAt
+- rooms/{roomId}: code, hostId, gameType, category, status, questionIds, phase, currentIndex, phaseSeconds, phaseEndAt
 - rooms/{roomId}/players/{uid}: nickname, score, online
-- rooms/{roomId}/answers/{문제번호_uid}: choice, answeredAt
-- questions/{questionId}: text, choices, answer, category
+- rooms/{roomId}/answers/{문제번호_uid}: uid, index, choice 또는 text, answeredAt
+- questions/{questionId}: type, text, choices, answer, category
 
 ## 설계 포인트
 - 타이머는 기기 시계 말고 서버시간(serverTimestamp) 기준

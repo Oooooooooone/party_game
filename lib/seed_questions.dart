@@ -27,6 +27,69 @@ final questions = [
   {'text': '플러터(Flutter)를 만든 회사는?', 'choices': ['애플', '마이크로소프트', '구글', '메타'], 'answer': 2, 'category': 'IT'},
 ];
 
+final jamoQuestions = [
+  {'answer': '사슴', 'category': '동물'},
+  {'answer': '호랑이', 'category': '동물'},
+  {'answer': '코끼리', 'category': '동물'},
+  {'answer': '기린', 'category': '동물'},
+  {'answer': '펭귄', 'category': '동물'},
+  {'answer': '사자', 'category': '동물'},
+  {'answer': '토끼', 'category': '동물'},
+  {'answer': '강아지', 'category': '동물'},
+  {'answer': '고양이', 'category': '동물'},
+  {'answer': '원숭이', 'category': '동물'},
+  {'answer': '하마', 'category': '동물'},
+  {'answer': '악어', 'category': '동물'},
+  {'answer': '거북이', 'category': '동물'},
+  {'answer': '다람쥐', 'category': '동물'},
+  {'answer': '고래', 'category': '동물'},
+  {'answer': '돌고래', 'category': '동물'},
+  {'answer': '판다', 'category': '동물'},
+  {'answer': '여우', 'category': '동물'},
+  {'answer': '늑대', 'category': '동물'},
+  {'answer': '낙타', 'category': '동물'},
+  {'answer': '사과', 'category': '과일'},
+  {'answer': '바나나', 'category': '과일'},
+  {'answer': '딸기', 'category': '과일'},
+  {'answer': '수박', 'category': '과일'},
+  {'answer': '복숭아', 'category': '과일'},
+  {'answer': '포도', 'category': '과일'},
+  {'answer': '참외', 'category': '과일'},
+  {'answer': '망고', 'category': '과일'},
+  {'answer': '키위', 'category': '과일'},
+  {'answer': '레몬', 'category': '과일'},
+  {'answer': '체리', 'category': '과일'},
+  {'answer': '자두', 'category': '과일'},
+  {'answer': '오렌지', 'category': '과일'},
+  {'answer': '파인애플', 'category': '과일'},
+  {'answer': '블루베리', 'category': '과일'},
+  {'answer': '석류', 'category': '과일'},
+  {'answer': '앵두', 'category': '과일'},
+  {'answer': '멜론', 'category': '과일'},
+  {'answer': '무화과', 'category': '과일'},
+  {'answer': '코코넛', 'category': '과일'},
+  {'answer': '세종대왕', 'category': '역사 인물'},
+  {'answer': '이순신', 'category': '역사 인물'},
+  {'answer': '광개토대왕', 'category': '역사 인물'},
+  {'answer': '장영실', 'category': '역사 인물'},
+  {'answer': '신사임당', 'category': '역사 인물'},
+  {'answer': '유관순', 'category': '역사 인물'},
+  {'answer': '안중근', 'category': '역사 인물'},
+  {'answer': '김구', 'category': '역사 인물'},
+  {'answer': '정약용', 'category': '역사 인물'},
+  {'answer': '이황', 'category': '역사 인물'},
+  {'answer': '이이', 'category': '역사 인물'},
+  {'answer': '김유신', 'category': '역사 인물'},
+  {'answer': '을지문덕', 'category': '역사 인물'},
+  {'answer': '강감찬', 'category': '역사 인물'},
+  {'answer': '윤봉길', 'category': '역사 인물'},
+  {'answer': '허준', 'category': '역사 인물'},
+  {'answer': '김정호', 'category': '역사 인물'},
+  {'answer': '정조', 'category': '역사 인물'},
+  {'answer': '태조', 'category': '역사 인물'},
+  {'answer': '계백', 'category': '역사 인물'},
+];
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -36,10 +99,14 @@ void main() async {
     final batch = FirebaseFirestore.instance.batch();
     for (var i = 0; i < questions.length; i++) {
       final id = 'q${(i + 1).toString().padLeft(2, '0')}';
-      batch.set(FirebaseFirestore.instance.collection('questions').doc(id), questions[i]);
+      batch.set(FirebaseFirestore.instance.collection('questions').doc(id), {...questions[i], 'type': 'choice'});
+    }
+    for (var i = 0; i < jamoQuestions.length; i++) {
+      final id = 'j${(i + 1).toString().padLeft(2, '0')}';
+      batch.set(FirebaseFirestore.instance.collection('questions').doc(id), {...jamoQuestions[i], 'type': 'jamo'});
     }
     await batch.commit();
-    message = '문제 ${questions.length}개 넣기 완료!';
+    message = '문제 ${questions.length + jamoQuestions.length}개 넣기 완료!';
   } catch (e) {
     message = '실패: $e';
   }

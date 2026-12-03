@@ -33,3 +33,17 @@ final playersProvider = StreamProvider.family<List<Map<String, dynamic>>, String
       .snapshots()
       .map((snap) => snap.docs.map((doc) => {...doc.data(), 'uid': doc.id}).toList());
 });
+
+final answersProvider = StreamProvider.family<List<Map<String, dynamic>>, String>((ref, roomId) {
+  return FirebaseFirestore.instance
+      .collection('rooms')
+      .doc(roomId)
+      .collection('answers')
+      .snapshots()
+      .map((snap) => snap.docs.map((doc) => doc.data()).toList());
+});
+
+final questionProvider = FutureProvider.family<Map<String, dynamic>?, String>((ref, id) async {
+  final doc = await FirebaseFirestore.instance.collection('questions').doc(id).get();
+  return doc.data();
+});
