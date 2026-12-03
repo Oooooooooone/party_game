@@ -6,6 +6,7 @@ import 'home_page.dart';
 import 'login_page.dart';
 import 'nickname_page.dart';
 import 'providers.dart';
+import 'room_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -28,7 +29,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (nick.value == null) return loc == '/nickname' ? null : '/nickname';
 
-      return loc == '/home' ? null : '/home';
+      if (loc == '/loading' || loc == '/login' || loc == '/nickname') return '/home';
+      return null;
     },
     routes: [
       GoRoute(
@@ -38,6 +40,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(path: '/nickname', builder: (context, state) => const NicknamePage()),
       GoRoute(path: '/home', builder: (context, state) => const HomePage()),
+      GoRoute(
+        path: '/room/:roomId',
+        builder: (context, state) => RoomPage(roomId: state.pathParameters['roomId']!),
+      ),
     ],
   );
 });
